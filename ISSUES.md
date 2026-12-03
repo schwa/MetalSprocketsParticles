@@ -5308,3 +5308,24 @@ Particle positions are simulated and stored in world space as Float. Far from th
 SceneSprockets needs particles stored relative to each emitter (emitter origin kept on the CPU, applied camera-relative at draw), with colliders and scene-depth collisions in the same space, and a release it can require. Requested from SceneSprockets#262.
 
 ---
+
+## 249: Turbulence looks different depending on where the emitter is in the world
+
++++
+status: new
+priority: medium
+kind: bug
+created: 2026-12-03T18:56:37Z
++++
+
+The turbulence force field samples curl noise at each particle's absolute world position (Simulation.metal, ParticleForceFieldKindTurbulence: position * field.scale + float3(0, 0, time * field.speed)). The same system placed at two different world positions moves differently, so moving an emitter, or the node that carries it, changes how it looks.
+
+Seen in SceneSprockets: the keynote's Particles slide (campfire preset, which uses turbulence) renders differently whenever a slide is inserted before it, because each slide sits at index × spacing on X. Measured with the whole scene shifted 37 units on X and the camera moving with it: the campfire half of the image changed to 24 dB PSNR, while the geyser half (no turbulence) stayed at 52 dB. Two renders at the same position are identical (120 dB), so the simulation is otherwise deterministic.
+
+Expected: a system's turbulence does not depend on where the system is placed.
+Actual: it is sampled in world space.
+
+## Proposed fix (per schwa)
+Sample turbulence relative to the emitter or system origin instead of world space. This changes the look of existing turbulence wherever the emitter is not at the world origin.
+
+---
