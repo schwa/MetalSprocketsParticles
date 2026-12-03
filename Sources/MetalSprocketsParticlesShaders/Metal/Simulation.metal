@@ -111,7 +111,7 @@ static float3 pathAcceleration(ForceFieldData field, constant float4 *pathPoints
     return (target - velocity) * 4.0 * falloff;
 }
 
-static float3 fieldAcceleration(ForceFieldData field, constant float4 *pathPoints, float3 position, float3 velocity, float time) {
+static float3 fieldAcceleration(ForceFieldData field, constant float4 *pathPoints, float3 position, float3 velocity, float time, float3 emitterOrigin) {
     switch (field.kind) {
     case ParticleForceFieldKindPath:
         return pathAcceleration(field, pathPoints, position, velocity);
@@ -130,7 +130,8 @@ static float3 fieldAcceleration(ForceFieldData field, constant float4 *pathPoint
         return distance > 1e-4 ? cross(axis, radial / distance) * field.strength * fieldFalloff(distance, field.radius) : float3(0);
     }
     case ParticleForceFieldKindTurbulence: {
-        float3 sample = position * field.scale + float3(0, 0, time * field.speed);
+        // Relative to the emitter, so moving the system does not change its look.
+        float3 sample = (position - emitterOrigin) * field.scale + float3(0, 0, time * field.speed);
         return curlNoise(sample) * field.strength;
     }
     default:
@@ -937,8 +938,9 @@ kernel void updateParticles(
     float3 startPosition = position;
     velocity += uniforms.gravity * dt;
     float3 acceleration = 0;
+    float3 emitterOrigin = (uniforms.simulationToWorld * uniforms.emitterTransform[3]).xyz;
     for (uint i = 0; i < uniforms.forceFieldCount; i++) {
-        acceleration += fieldAcceleration(forceFields[i], pathPoints, position, velocity, uniforms.time);
+        acceleration += fieldAcceleration(forceFields[i], pathPoints, position, velocity, uniforms.time, emitterOrigin);
     }
     velocity += acceleration * dt;
     if (uniforms.flocks != 0) {
