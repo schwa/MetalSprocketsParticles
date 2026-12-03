@@ -5315,7 +5315,9 @@ SceneSprockets needs particles stored relative to each emitter (emitter origin k
 status: new
 priority: medium
 kind: bug
+labels: area:simulation, effort:s, breaking
 created: 2026-12-03T18:56:37Z
+updated: 2026-12-03T18:56:43Z
 +++
 
 The turbulence force field samples curl noise at each particle's absolute world position (Simulation.metal, ParticleForceFieldKindTurbulence: position * field.scale + float3(0, 0, time * field.speed)). The same system placed at two different world positions moves differently, so moving an emitter, or the node that carries it, changes how it looks.
